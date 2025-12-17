@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🕷️SpydoVault | File Encryption @SpydoByte</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        :root {
+            --primary: #0a84ff;
+            --primary-dark: #0066cc;
+            --secondary: #5e5ce6;
+            --accent: #ff375f;
+            --text: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --bg: linear-gradient(135deg, #1c1c1e 0%, #2c2c2e 100%);
+            --glass: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        header {
+            padding: 30px;
+            text-align: center;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 1.1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab.active {
+            color: var(--primary);
+        }
+
+        .tab:not(.active):hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 3px;
+            background: var(--primary);
+            transition: width 0.3s ease;
+        }
+
+        .tab.active::after {
+            width: 80%;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .file-drop-area {
+            border: 2px dashed var(--glass-border);
+            border-radius: 16px;
+            padding: 40px 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+            cursor: pointer;
+        }
+
+        .file-drop-area:hover, .file-drop-area.highlight {
+            border-color: var(--primary);
+            background: rgba(10, 132, 255, 0.05);
+        }
+
+        .file-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-info {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .password-input {
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 1rem;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .password-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.2);
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.5);
+            opacity: 0;
+            border-radius: 100%;
+            transform: scale(1, 1) translate(-50%);
+            transform-origin: 50% 50%;
+        }
+
+        .btn:focus:not(:active)::after {
+            animation: ripple 1s ease-out;
+        }
+
+        @keyframes ripple {
+            0% {
+                transform: scale(0, 0);
+                opacity: 0.5;
+            }
+            100% {
+                transform: scale(20, 20);
+                opacity: 0;
+            }
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+
+        .status.success {
+            background: rgba(52, 199, 89, 0.2);
+            color: #34c759;
+            display: block;
+        }
+
+        .status.error {
+            background: rgba(255, 55, 95, 0.2);
+            color: var(--accent);
+            display: block;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .security-badge {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(52, 199, 89, 0.1);
+            color: #34c759;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                border-radius: 16px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🕷️SpydoVault</h1> 
+            <p class="subtitle">Military-grade AES file encryption </p>  <div class="security-badge"> CyberArtist @Gaurav Pandey </div>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="encrypt">Encrypt</div>
+            <div class="tab" data-tab="decrypt">Decrypt</div>
+        </div>
+        
+        <div class="content">
+            <!-- Encryption Tab -->
+            <div class="tab-content active" id="encrypt-tab">
+                <div class="file-drop-area" id="encrypt-drop-area">
+                    <div class="file-icon">📁</div>
+                    <h3>Drop file to encrypt or click to browse</h3>
+                    <p class="file-info">Supports any file type up to 100MB</p>
+                    <input type="file" class="file-input" id="encrypt-file">
+                </div>
+                
+                <input type="password" class="password-input" id="encrypt-password" placeholder="Enter encryption password">
+                <button class="btn" id="encrypt-btn">Encrypt File</button>
+                
+                <div class="status" id="encrypt-status"></div>
+            </div>
+            
+            <!-- Decryption Tab -->
+            <div class="tab-content" id="decrypt-tab">
+                <div class="file-drop-area" id="decrypt-drop-area">
+                    <div class="file-icon">🔓</div>
+                    <h3>Drop encrypted file or click to browse</h3>
+                    <p class="file-info">File must have .enc extension</p>
+                    <input type="file" class="file-input" id="decrypt-file" accept=".enc">
+                </div>
+                
+                <input type="password" class="password-input" id="decrypt-password" placeholder="Enter decryption password">
+                <button class="btn" id="decrypt-btn">Decrypt File</button>
+                
+                <div class="status" id="decrypt-status"></div>
+            </div>
+        </div>
+        
+        <footer>
+           <div class="security-badge">  <p>Secure your files with AES-256 encryption | All Right Reserved - @SpydoByte</p> </div> 
+            <div class="security-badge">
+                <span>🔒</span> End-to-end encryption
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Tab switching functionality
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Remove active class from all tabs and contents
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Add active class to clicked tab
+                tab.classList.add('active');
+                
+                // Show corresponding content
+                const tabId = tab.getAttribute('data-tab');
+                document.getElementById(`${tabId}-tab`).classList.add('active');
+            });
+        });
+
+        // File drop area functionality
+        function setupFileDrop(dropArea, fileInput) {
+            // Prevent default drag behaviors
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, preventDefaults, false);
+                document.body.addEventListener(eventName, preventDefaults, false);
+            });
+            
+            // Highlight drop area when item is dragged over it
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropArea.addEventListener(eventName, highlight, false);
+            });
+            
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, unhighlight, false);
+            });
+            
+            // Handle dropped files
+            dropArea.addEventListener('drop', handleDrop, false);
+            
+            // Click to select file
+            dropArea.addEventListener('click', () => {
+                fileInput.click();
+            });
+            
+            // Handle file selection
+            fileInput.addEventListener('change', function() {
+                updateFileInfo(dropArea, this.files[0]);
+            });
+            
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            
+            function highlight() {
+                dropArea.classList.add('highlight');
+            }
+            
+            function unhighlight() {
+                dropArea.classList.remove('highlight');
+            }
+            
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                fileInput.files = files;
+                updateFileInfo(dropArea, files[0]);
+            }
+            
+            function updateFileInfo(dropArea, file) {
+                if (file) {
+                    const fileInfo = dropArea.querySelector('.file-info');
+                    fileInfo.textContent = `Selected: ${file.name} (${formatFileSize(file.size)})`;
+                    dropArea.querySelector('.file-icon').textContent = getFileIcon(file.name);
+                }
+            }
+        }
+
+        // Initialize file drop areas
+        setupFileDrop(document.getElementById('encrypt-drop-area'), document.getElementById('encrypt-file'));
+        setupFileDrop(document.getElementById('decrypt-drop-area'), document.getElementById('decrypt-file'));
+
+        // Helper functions
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const icons = {
+                'pdf': '📄',
+                'doc': '📝',
+                'docx': '📝',
+                'txt': '📄',
+                'jpg': '🖼️',
+                'jpeg': '🖼️',
+                'png': '🖼️',
+                'gif': '🖼️',
+                'mp4': '🎥',
+                'avi': '🎥',
+                'mov': '🎥',
+                'mp3': '🎵',
+                'wav': '🎵',
+                'zip': '📦',
+                'rar': '📦',
+                'enc': '🔒'
+            };
+            return icons[ext] || '📁';
+        }
+
+        // Encryption function
+        document.getElementById('encrypt-btn').addEventListener('click', async function() {
+            const fileInput = document.getElementById('encrypt-file');
+            const password = document.getElementById('encrypt-password').value;
+            const status = document.getElementById('encrypt-status');
+            
+            if (!fileInput.files[0]) {
+                showStatus(status, 'Please select a file to encrypt', 'error');
+                return;
+            }
+            
+            if (!password) {
+                showStatus(status, 'Please enter an encryption password', 'error');
+                return;
+            }
+            
+            // Show loading state
+            this.innerHTML = '<span class="loading"></span>Encrypting...';
+            this.disabled = true;
+            
+            try {
+                const file = fileInput.files[0];
+                const arrayBuffer = await file.arrayBuffer();
+                const wordArray = CryptoJS.lib.WordArray.create(arrayBuffer);
+                
+                // Encrypt with AES
+                const encrypted = CryptoJS.AES.encrypt(wordArray, password);
+                
+                // Convert to Blob
+                const encryptedString = encrypted.toString();
+                const encryptedBlob = new Blob([encryptedString], { type: 'application/octet-stream' });
+                
+                // Create download link
+                const url = URL.createObjectURL(encryptedBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = file.name + '.enc';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showStatus(status, 'File encrypted successfully!', 'success');
+            } catch (error) {
+                console.error('Encryption error:', error);
+                showStatus(status, 'Encryption failed. Please try again.', 'error');
+            }
+            
+            // Reset button
+            this.innerHTML = 'Encrypt File';
+            this.disabled = false;
+        });
+
+        // Decryption function
+        document.getElementById('decrypt-btn').addEventListener('click', async function() {
+            const fileInput = document.getElementById('decrypt-file');
+            const password = document.getElementById('decrypt-password').value;
+            const status = document.getElementById('decrypt-status');
+            
+            if (!fileInput.files[0]) {
+                showStatus(status, 'Please select a file to decrypt', 'error');
+                return;
+            }
+            
+            if (!fileInput.files[0].name.endsWith('.enc')) {
+                showStatus(status, 'Please select a valid encrypted file (.enc extension)', 'error');
+                return;
+            }
+            
+            if (!password) {
+                showStatus(status, 'Please enter the decryption password', 'error');
+                return;
+            }
+            
+            // Show loading state
+            this.innerHTML = '<span class="loading"></span>Decrypting...';
+            this.disabled = true;
+            
+            try {
+                const file = fileInput.files[0];
+                const text = await file.text();
+                
+                // Decrypt with AES
+                const decrypted = CryptoJS.AES.decrypt(text, password);
+                
+                // Check if password is correct
+                if (!decrypted.sigBytes || decrypted.sigBytes <= 0) {
+                    throw new Error('Incorrect password or corrupted file');
+                }
+                
+                // Convert to Blob
+                const typedArray = wordArrayToUint8Array(decrypted);
+                const decryptedBlob = new Blob([typedArray], { type: 'application/octet-stream' });
+                
+                // Create download link
+                const url = URL.createObjectURL(decryptedBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = file.name.replace('.enc', '');
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showStatus(status, 'File decrypted successfully!', 'success');
+            } catch (error) {
+                console.error('Decryption error:', error);
+                showStatus(status, 'Decryption failed. Incorrect password or corrupted file.', 'error');
+            }
+            
+            // Reset button
+            this.innerHTML = 'Decrypt File';
+            this.disabled = false;
+        });
+
+        // Helper function to convert WordArray to Uint8Array
+        function wordArrayToUint8Array(wordArray) {
+            const arrayOfWords = wordArray.hasOwnProperty("words") ? wordArray.words : [];
+            const length = wordArray.hasOwnProperty("sigBytes") ? wordArray.sigBytes : arrayOfWords.length * 4;
+            const uInt8Array = new Uint8Array(length);
+            let index = 0;
+            let word;
+            let i;
+            
+            for (i = 0; i < length; i++) {
+                word = arrayOfWords[i];
+                uInt8Array[index++] = word >> 24;
+                uInt8Array[index++] = (word >> 16) & 0xff;
+                uInt8Array[index++] = (word >> 8) & 0xff;
+                uInt8Array[index++] = word & 0xff;
+            }
+            
+            return uInt8Array;
+        }
+
+        // Show status message
+        function showStatus(element, message, type) {
+            element.textContent = message;
+            element.className = 'status ' + type;
+            
+            // Auto-hide success messages after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    element.className = 'status';
+                }, 5000);
+            }
+        }
+    </script>
+</body>
+</html>
